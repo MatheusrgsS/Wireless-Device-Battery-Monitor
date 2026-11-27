@@ -75,6 +75,20 @@ Over USB cable, status reports were observed on interaction (e.g., DPI change); 
 power switch turned OFF while plugged in, the mouse reported `state=2, percent=1` instead of the
 actual battery percentage.
 
+Also tested on Windows with a **VT7 Max** on 2026-11-27:
+
+| Connection | VID:PID | Interface | Usage page:usage | Input / output size |
+|---|---|---|---|---|
+| 2.4 GHz receiver | `24AE:1413` / `24AE:1416` | 1 | `FF00:0002` | 19 / 19 bytes |
+| USB cable | `24AE:4613` / `24AE:4616` | 1 | `FF00:0002` | 19 / 19 bytes |
+
+The VT7 Max receiver (`24AE:1413`) pushes 19-byte report `07` on `FF00:0002`, embedding mouse PID `0x4613`.
+In Nordic 54L firmware, states 0 and 1 represent discharging, while states 2 and 3 represent charging:
+
+```text
+07 10 00 20 03 20 03 00 12 00 03 01 00 13 46 01 02 02 B3    # receiver: 18%, discharging (state 0)
+```
+
 ## Other Rapoo mice
 
 The official Rapoo Hub uses this `07` layout for its Nordic 54L mouse driver. Its manifests

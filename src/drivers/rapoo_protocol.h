@@ -32,18 +32,22 @@ inline bool DecodeBattery(const std::uint8_t* data, std::size_t size, Battery& o
         state = data[7];
         percent = data[8];
         if (size >= 15) result.mousePid = (std::uint16_t)(data[13] | (data[14] << 8));
+        // In Nordic 54L firmware (official Rapoo driver and VT7 Max live capture):
+        // states 0 and 1 represent discharging, states 2 and 3 represent charging.
+        if (state > 3) return false;
+        result.charging = (state == 2 || state == 3);
     } else if (profile == Profile::LegacyVT3Pro && data[0] == 0xBB) {
         // VT3 Pro firmware: BB B0 mode DPI-lo DPI-hi battery-state percentage.
         if (size < 7 || data[1] != 0xB0) return false;
         state = data[5];
         percent = data[6];
+        // 0 = invalid/transition. Some older firmware uses 7F instead of a level while charging.
+        if (state != 1 && state != 2) return false;
+        result.charging = (state == 2);
     } else {
         return false;
     }
-    // 0 = invalid/transition. Some older firmware uses 7F instead of a level while charging.
-    if (state != 1 && state != 2) return false;
     if (percent > 100 && !(profile == Profile::LegacyVT3Pro && state == 2 && percent == 0x7F)) return false;
-    result.charging = state == 2;
     if (percent <= 100) result.percent = (int)percent;
     out = result;
     return true;

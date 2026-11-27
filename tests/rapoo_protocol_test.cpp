@@ -33,6 +33,16 @@ int main() {
     assert(b.percent == 100 && !b.charging && b.mousePid == 0x4614);
     assert(b.connection == Rapoo::Connection::Receiver);
 
+    // Captured on Rapoo VT7 Max, receiver 24AE:1413, FF00:0002.
+    // Notice state 0 is discharging in Nordic 54L firmware.
+    const std::vector<std::uint8_t> capturedVt7Max = {
+        0x07, 0x10, 0x00, 0x20, 0x03, 0x20, 0x03, 0x00,
+        0x12, 0x00, 0x03, 0x01, 0x00, 0x13, 0x46, 0x01, 0x02, 0x02, 0xB3
+    };
+    assert(Rapoo::DecodeBattery(capturedVt7Max.data(), capturedVt7Max.size(), b));
+    assert(b.percent == 18 && !b.charging && b.mousePid == 0x4613);
+    assert(b.connection == Rapoo::Connection::Receiver);
+
     // Captured on the same VT9 Gen 2 over USB cable 24AE:4614, FF00:0002 (19-byte input report).
     const std::vector<std::uint8_t> capturedVt9Cable = {
         0x07, 0x12, 0x04, 0x80, 0x0C, 0x80, 0x0C, 0x02, 0x64, 0x00,
@@ -91,10 +101,23 @@ int main() {
     assert(Rapoo::DecodeBattery(captured.data(), 9, b));
     assert(b.mousePid == 0);
 
-    for (unsigned state : { 0U, 3U, 255U }) {
+    for (unsigned state : { 4U, 5U, 255U }) {
         modern = captured;
         modern[7] = (std::uint8_t)state;
         assert(!Rapoo::DecodeBattery(modern.data(), modern.size(), b));
+    }
+    // In Nordic 54L, states 0 and 1 are discharging; states 2 and 3 are charging.
+    modern = captured;
+    modern[7] = 0;
+    assert(Rapoo::DecodeBattery(modern.data(), modern.size(), b) && !b.charging);
+    modern[7] = 1;
+    assert(Rapoo::DecodeBattery(modern.data(), modern.size(), b) && !b.charging);
+    modern[7] = 2;
+    assert(Rapoo::DecodeBattery(modern.data(), modern.size(), b) && b.charging);
+    modern[7] = 3;
+    assert(Rapoo::DecodeBattery(modern.data(), modern.size(), b) && b.charging);
+
+    for (unsigned state : { 0U, 3U, 255U }) {
         legacy[5] = (std::uint8_t)state;
         assert(!Rapoo::DecodeBattery(legacy.data(), legacy.size(), b, legacyProfile));
     }

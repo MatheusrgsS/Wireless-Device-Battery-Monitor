@@ -133,6 +133,17 @@ int main() {
     assert(ctx.out[0].name == L"Rapoo VT9 (Gen 2)" && ctx.out[0].percent == 100);
     assert(!ctx.out[0].charging && ctx.out[0].via == L"2.4 GHz receiver");
 
+    // Rapoo VT7 Max uses 19-byte report 07, state 0 (discharging) or 2/3 (charging),
+    // receiver 24AE:1413 / 24AE:1416 and cable 24AE:4613 / 24AE:4616.
+    ctx = {};
+    ctx.colls = { Collection(0x1413, L"vt7-max", 19) };
+    reports = { { L"vt7-max", { { 0x07, 0x10, 0x00, 0x20, 0x03, 0x20, 0x03, 0x00,
+                                  0x12, 0x00, 0x03, 0x01, 0x00, 0x13, 0x46, 0x01, 0x02, 0x02, 0xB3 } } } };
+    PollRapoo(ctx);
+    assert(ctx.out.size() == 1 && ctx.out[0].key == L"rapoo:4613");
+    assert(ctx.out[0].name == L"Rapoo VT7 Max" && ctx.out[0].percent == 18);
+    assert(!ctx.out[0].charging && ctx.out[0].via == L"2.4 GHz receiver");
+
     ctx = {};
     ctx.colls = { Collection(0x1414, L"vt9-gen2", 16), Collection(0x4614, L"vt9-gen2-cable", 19) };
     reports = { { L"vt9-gen2", { { 0x07, 0x10, 0x03, 0x40, 0x06, 0x40, 0x06, 0x01,
